@@ -1,8 +1,8 @@
-name: Build EasySplit for Intel Mac
+name: Build EasySplit Edge for Intel Mac
 
 on:
   push:
-    branches: [main]
+    branches: [main, edge-mode]
   workflow_dispatch:
 
 jobs:
@@ -12,15 +12,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Build macOS app (Intel x86_64, minimum macOS 10.15)
+      - name: Build macOS background agent (Intel x86_64, minimum macOS 10.15)
         run: |
           set -euo pipefail
           mkdir -p build/EasySplit.app/Contents/MacOS
           mkdir -p build/EasySplit.app/Contents/Resources
-          xcrun swiftc Sources/EasySplit.swift \
+          xcrun swiftc Sources/EasySplitEdge.swift \
             -target x86_64-apple-macosx10.15 \
-            -O -framework AppKit -framework Carbon \
-            -o build/EasySplit.app/Contents/MacOS/EasySplit
+            -O -framework AppKit -framework ApplicationServices -framework CoreGraphics \
+            -o build/EasySplit.app/Contents/MacOS/EasySplitEdge
 
           swift Resources/make_icon.swift build/AppIcon.png
           mkdir -p build/AppIcon.iconset
@@ -33,16 +33,17 @@ jobs:
 
           cp Resources/Info.plist build/EasySplit.app/Contents/Info.plist
           codesign --force --deep --sign - build/EasySplit.app
-          mkdir -p build/EasySplit-Simple
-          cp -R build/EasySplit.app build/EasySplit-Simple/EasySplit.app
-          cp Scripts/Install-EasySplit.command build/EasySplit-Simple/Install-EasySplit.command
-          chmod +x build/EasySplit-Simple/Install-EasySplit.command
-          ditto -c -k --sequesterRsrc --keepParent build/EasySplit-Simple EasySplit-Intel-macOS-10.15.zip
+          mkdir -p build/EasySplit-Edge
+          cp -R build/EasySplit.app build/EasySplit-Edge/EasySplit.app
+          cp Scripts/Install-EasySplit.command build/EasySplit-Edge/Install-EasySplit.command
+          cp Scripts/easysplit build/EasySplit-Edge/easysplit
+          chmod +x build/EasySplit-Edge/Install-EasySplit.command build/EasySplit-Edge/easysplit
+          ditto -c -k --sequesterRsrc --keepParent build/EasySplit-Edge EasySplit-Edge-Intel-macOS-10.15.zip
 
-      - name: Upload EasySplit app
+      - name: Upload EasySplit Edge
         uses: actions/upload-artifact@v4
         with:
-          name: EasySplit-Intel-macOS-10.15
-          path: EasySplit-Intel-macOS-10.15.zip
+          name: EasySplit-Edge-Intel-macOS-10.15
+          path: EasySplit-Edge-Intel-macOS-10.15.zip
           if-no-files-found: error
           retention-days: 14
