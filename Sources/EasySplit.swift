@@ -7,11 +7,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyHandler: EventHandlerRef?
     private var hotKeys: [EventHotKeyRef] = []
     private let defaults = UserDefaults.standard
+    private let edgeTriggerDistance: CGFloat = 30.0
+    private var edgeTimer: Timer?
+    private var wasLeftMouseDown = false
+    private var mouseDownLocation: CGPoint?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         buildMenu()
         installHotKeys()
+        startEdgeDetection()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -53,6 +58,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "退出 EasySplit", action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items { item.target = self }
         statusItem.menu = menu
+    }
+
+    // Detect a completed window drag and apply the layout when the mouse is released
+    // within 30 points of a display edge. This does not require Input Monitoring.
+    private func startEdgeDetection() {
+        edgeTimer?.invalidate()
+        edgeTimer = Timer.scheduledTimer(withTimeInterval: 0.025, repeats: true) { [weak self] _ in
+            self?.pollMouseForEdgeRelease()
+        }
+    }
+
+    private func pollMouseForEdgeRelease() {
+        let isDown = CGEventSource.buttonState(.combinedSessionState, button: .left)
+        if isDown && !wasLeftMouseDown {
+            wasLeftMouseDown = true
+            mouseDownLocation = NSEvent.mouseLocation
+            return
+        }
+        if !isDown && wasLeftMouseDown {
+            wasLeftMouseDown = false
+            let start = mouseDownLocation
+            mouseDownLocation = nil
+            let end = NSEvent.mouseLocation
+            guard let start = start,
+                  hypot(end.x - start.x, end.y - start.y) >= 8,
+                  let layout = edgeLayout(at: end) else { return }
+            apply(layout)
+        }
+    }
+
+    private func edgeLayout(at point: CGPoint) -> Layout? {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) else { return nil }
+        let frame = screen.frame
+        let nearLeft = point.x - frame.minX <= edgeTriggerDistance
+        let nearRight = frame.maxX - point.x <= edgeTriggerDistance
+        let nearBottom = point.y - frame.minY <= edgeTriggerDistance
+        let nearTop = frame.maxY - point.y <= edgeTriggerDistance
+
+        if nearTop && nearLeft { return .topLeft }
+        if nearTop && nearRight { return .topRight }
+        if nearBottom && nearLeft { return .bottomLeft }
+        if nearBottom && nearRight { return .bottomRight }
+        if nearLeft { return .left }
+        if nearRight { return .right }
+        if nearTop { return .top }
+        if nearBottom { return .bottom }
+        return nil
     }
 
     private func requestAccessibilityIfNeeded() {
