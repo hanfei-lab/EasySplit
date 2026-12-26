@@ -29,10 +29,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildMenu() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        if let icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "EasySplit") {
-            icon.isTemplate = true
-            statusItem.button?.image = icon
+        let icon = NSImage(size: NSSize(width: 18, height: 18))
+        icon.lockFocus()
+        NSColor.black.setFill()
+        let cells = [
+            NSRect(x: 1, y: 10, width: 7, height: 7),
+            NSRect(x: 10, y: 10, width: 7, height: 7),
+            NSRect(x: 1, y: 1, width: 7, height: 7),
+            NSRect(x: 10, y: 1, width: 7, height: 7)
+        ]
+        for rect in cells {
+            NSBezierPath(roundedRect: rect, xRadius: 1.2, yRadius: 1.2).fill()
         }
+        icon.unlockFocus()
+        icon.isTemplate = true
+        statusItem.button?.image = icon
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "左半屏  ⌃⌥←", action: #selector(left), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "右半屏  ⌃⌥→", action: #selector(right), keyEquivalent: ""))
@@ -89,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func refreshLoginItemIfEnabled() {
         guard loginItemIsEnabled else { return }
-        writeLoginAgent()
+        try? writeLoginAgent()
     }
 
     @objc private func toggleLoginItem(_ sender: NSMenuItem) {
