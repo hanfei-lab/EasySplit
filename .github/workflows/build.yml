@@ -1,0 +1,35 @@
+name: Build EasySplit for Intel Mac
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build macOS app (Intel x86_64, minimum macOS 10.15)
+        run: |
+          set -euo pipefail
+          mkdir -p build/EasySplit.app/Contents/MacOS
+          mkdir -p build/EasySplit.app/Contents/Resources
+          xcrun swiftc Sources/EasySplit.swift \
+            -target x86_64-apple-macosx10.15 \
+            -O -framework AppKit -framework Carbon \
+            -o build/EasySplit.app/Contents/MacOS/EasySplit
+          cp Resources/Info.plist build/EasySplit.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable EasySplit" build/EasySplit.app/Contents/Info.plist
+          codesign --force --deep --sign - build/EasySplit.app
+          ditto -c -k --sequesterRsrc --keepParent build/EasySplit.app EasySplit-Intel-macOS-10.15.zip
+
+      - name: Upload EasySplit app
+        uses: actions/upload-artifact@v4
+        with:
+          name: EasySplit-Intel-macOS-10.15
+          path: EasySplit-Intel-macOS-10.15.zip
+          if-no-files-found: error
+          retention-days: 14
