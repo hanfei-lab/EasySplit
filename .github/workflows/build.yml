@@ -33,7 +33,11 @@ jobs:
 
           cp Resources/Info.plist build/EasySplit.app/Contents/Info.plist
           codesign --force --deep --sign - build/EasySplit.app
-          ditto -c -k --sequesterRsrc --keepParent build/EasySplit.app EasySplit-Intel-macOS-10.15.zip
+          mkdir -p build/EasySplit-Install
+          cp -R build/EasySplit.app build/EasySplit-Install/EasySplit.app
+          cp Scripts/Install-EasySplit.command build/EasySplit-Install/Install-EasySplit.command
+          chmod +x build/EasySplit-Install/Install-EasySplit.command
+          ditto -c -k --sequesterRsrc --keepParent build/EasySplit-Install EasySplit-Intel-macOS-10.15.zip
 
       - name: Upload EasySplit app
         uses: actions/upload-artifact@v4
