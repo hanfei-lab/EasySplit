@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+
+APP_PATH="/Applications/EasySplit.app"
+PROCESS_NAME="EasySplitEdge"
+
+case "${1:-start}" in
+  start)
+    if pgrep -x "$PROCESS_NAME" >/dev/null 2>&1; then
+      echo "EasySplit Edge 已经在后台运行。"
+      exit 0
+    fi
+    if [ ! -d "$APP_PATH" ]; then
+      echo "没有找到 $APP_PATH，请先完成安装。"
+      exit 1
+    fi
+    open -gj "$APP_PATH"
+    echo "EasySplit Edge 已启动。将窗口拖到屏幕边缘 25 像素范围内并松开鼠标即可吸附。"
+    ;;
+  stop)
+    if pgrep -x "$PROCESS_NAME" >/dev/null 2>&1; then
+      pkill -x "$PROCESS_NAME"
+      echo "EasySplit Edge 已停止。"
+    else
+      echo "EasySplit Edge 当前没有运行。"
+    fi
+    ;;
+  restart)
+    if pgrep -x "$PROCESS_NAME" >/dev/null 2>&1; then
+      pkill -x "$PROCESS_NAME"
+      sleep 1
+    fi
+    open -gj "$APP_PATH"
+    echo "EasySplit Edge 已重新启动。"
+    ;;
+  *)
+    echo "用法：easysplit [start|stop|restart]"
+    exit 2
+    ;;
+esac
