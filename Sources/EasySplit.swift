@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         buildMenu()
+        refreshLoginItemIfEnabled()
         requestAccessibilityIfNeeded()
         requestInputMonitoringIfNeeded()
         installMouseMonitor()
@@ -28,7 +29,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildMenu() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        if let icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "EasySplit") {\n            icon.isTemplate = true\n            statusItem.button?.image = icon\n        }
+        if let icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "EasySplit") {
+            icon.isTemplate = true
+            statusItem.button?.image = icon
+        }
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "左半屏  ⌃⌥←", action: #selector(left), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "右半屏  ⌃⌥→", action: #selector(right), keyEquivalent: ""))
@@ -43,6 +47,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem(title: "居中窗口", action: #selector(center), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "开启辅助功能权限…", action: #selector(openAccessibilitySettings), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "请求输入监控权限…", action: #selector(requestInputMonitoringFromMenu), keyEquivalent: ""))
+        let loginItem = NSMenuItem(title: "开机时自动启动", action: #selector(toggleLoginItem), keyEquivalent: "")
+        loginItem.state = loginItemIsEnabled ? .on : .off
+        menu.addItem(loginItem)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "退出 EasySplit", action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items { item.target = self }
@@ -69,6 +76,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openAccessibilitySettings() {
         let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
         NSWorkspace.shared.open(url)
+    }
+
+    private var loginAgentURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/com.hanfei-lab.EasySplit.plist")
+    }
+
+    private var loginItemIsEnabled: Bool {
+        FileManager.default.fileExists(atPath: loginAgentURL.path)
+    }
+
+    private func refreshLoginItemIfEnabled() {
+        guard loginItemIsEnabled else { return }
+        writeLoginAgent()
+    }
+
+    @objc private func toggleLoginItem(_ sender: NSMenuItem) {
+        if loginItemIsEnabled {
+            try? FileManager.default.removeItem(at: loginAgentURL)
+            sender.state = .off
+        } else {
+            do {
+                try writeLoginAgent()
+                sender.state = .on
+            } catch {
+                sender.state = .off
+                let alert = NSAlert()
+                alert.messageText = "无法设置开机自启动"
+                alert.informativeText = error.localizedDescription
+                alert.runModal()
+            }
+        }
+    }
+
+    private func writeLoginAgent() throws {
+        guard let executableURL = Bundle.main.executableURL else {
+            throw NSError(domain: "EasySplit", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "无法定位 EasySplit 程序文件。"])
+        }
+        let directory = loginAgentURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let plist: [String: Any] = [
+            "Label": "com.hanfei-lab.EasySplit",
+            "ProgramArguments": [executableURL.path],
+            "RunAtLoad": true,
+            "KeepAlive": false
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try data.write(to: loginAgentURL, options: .atomic)
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
