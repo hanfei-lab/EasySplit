@@ -66,7 +66,6 @@ codesign --verify --strict --verbose=2 "$APP_PATH" \
 
 echo "正在清理旧的下载隔离标记和失效的辅助功能授权记录……"
 xattr -dr com.apple.quarantine "$APP_PATH" 2>/dev/null || true
-tccutil reset Accessibility "$BUNDLE_ID" >/dev/null 2>&1 || true
 
 echo ""
 echo "签名完成。现在启动 EasySplit。"
