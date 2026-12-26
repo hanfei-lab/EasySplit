@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildMenu() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.title = "ES"
+        if let icon = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: "EasySplit") {\n            icon.isTemplate = true\n            statusItem.button?.image = icon\n        }
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "左半屏  ⌃⌥←", action: #selector(left), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "右半屏  ⌃⌥→", action: #selector(right), keyEquivalent: ""))
