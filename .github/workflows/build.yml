@@ -22,7 +22,6 @@ jobs:
             -O -framework AppKit -framework Carbon \
             -o build/EasySplit.app/Contents/MacOS/EasySplit
           cp Resources/Info.plist build/EasySplit.app/Contents/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable EasySplit" build/EasySplit.app/Contents/Info.plist
           codesign --force --deep --sign - build/EasySplit.app
           ditto -c -k --sequesterRsrc --keepParent build/EasySplit.app EasySplit-Intel-macOS-10.15.zip
 
