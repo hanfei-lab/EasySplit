@@ -1,5 +1,6 @@
 import Cocoa
 import Carbon
+import CoreGraphics
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         buildMenu()
         requestAccessibilityIfNeeded()
+        requestInputMonitoringIfNeeded()
         installMouseMonitor()
         installHotKeys()
     }
@@ -40,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "居中窗口", action: #selector(center), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "开启辅助功能权限…", action: #selector(openAccessibilitySettings), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "请求输入监控权限…", action: #selector(requestInputMonitoringFromMenu), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "退出 EasySplit", action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items { item.target = self }
@@ -49,6 +52,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func requestAccessibilityIfNeeded() {
         let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(options)
+    }
+
+    private func requestInputMonitoringIfNeeded() {
+        if !CGPreflightListenEventAccess() {
+            _ = CGRequestListenEventAccess()
+        }
+    }
+
+    @objc private func requestInputMonitoringFromMenu() {
+        requestInputMonitoringIfNeeded()
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!
+        NSWorkspace.shared.open(url)
     }
 
     @objc private func openAccessibilitySettings() {
